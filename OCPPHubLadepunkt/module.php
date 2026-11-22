@@ -34,7 +34,7 @@ class OCPPHubLadepunkt extends IPSModule
 
     // Bei jedem Versions-Bump in library.json auch hier nachziehen
     // (Verbund-Konvention „Dokumentation & Hilfe"-Panel, siehe SUITE.md).
-    private const VERSION = '0.5.0';
+    private const VERSION = '0.5.1';
     private const ATTR_REVIEW_HINT_GONE = 'ReviewHintDismissed';
     // „Über dieses Modul" (14.09.2026, SUITE.md Formular-Konvention Punkt
     // 5) — siehe OCPPHubSplitter für den LICENSE-Branch-Stolperstein.
@@ -47,8 +47,9 @@ class OCPPHubLadepunkt extends IPSModule
     // „Was ist neu"-Banner (Verbund-Konvention, siehe SUITE.md, Referenz
     // ChargerHub) — bei jedem nutzerrelevanten Änderungs-Bump aktualisieren,
     // NICHT bei jedem library.json-Build (sonst nervt es).
-    private const NEWS_VERSION = '0.5.0';
+    private const NEWS_VERSION = '0.5.1';
     private const NEWS_ITEMS = [
+        '🆕 New: “Group (optional)” (panel “Current range & control authority”). Give charge points a free group name such as “Garage”; the Dashboard energy flow can then show charge points of the same group together under one node. Only for display: measuring and control stay unchanged. Contract 1.14 (field groupName).',
         '🛟 New: optional fail-safe (“Current range & control authority”). If switched on, every current limit expires after 300 s (adjustable) unless it is written again — then the wallbox continues with the minimum charging current. Off by default; not every wallbox supports it, so test it first and confirm it in the form. The contract (OHUB_GetFunctions 1.8) now reports `contractType`, `failsafeSec`, `failsafeLimitA` and `failsafeVerified`.',
         '🌐 New: German and English. The form, the messages, the variable and profile names follow the Symcon language setting. Variables that already exist keep their names (you can rename them yourself); the labels of the module’s own profiles follow the next time you apply changes.',
         '🎛️ New: “Control” area in the form (as in ChargerHub) — set charge enable and current limit right here, with feedback (✅/⚠️) and a display of who is currently in control. Takes effect immediately, through the same path as the control variables. With another controller in control, deactivation or demo mode, nothing is sent, and the form says so.',
@@ -141,6 +142,9 @@ class OCPPHubLadepunkt extends IPSModule
         // statt Objektbaum-Position, gleiches Muster wie OCPPHub Konfigurator.
         $this->RegisterPropertyInteger('SplitterID', 0);
         $this->RegisterPropertyString('Label', '');
+        // Freier Gruppenname (Vorbild ChargerHub 0.16.0, Vertrag charger 1.14): das Dashboard fasst Ladepunkte mit gleichem
+        // Namen im Energiefluss zusammen. Rein organisatorisch, Messung und Steuerung bleiben unverändert. Leer = keine Gruppe.
+        $this->RegisterPropertyString('GroupName', '');
 
         $this->RegisterPropertyInteger('MinCurrent', self::MIN_CURRENT_HARD);
         $this->RegisterPropertyInteger('MaxCurrent', 16);
@@ -512,6 +516,8 @@ class OCPPHubLadepunkt extends IPSModule
                     ),
                 ],
                 ['type' => 'Label', 'caption' => '⚠️ Two-controller warning: if something else already controls this wallbox — go-e controller, load management, Tibber Grid Rewards or a §14a control — OCPPHub must not write charge enable/current limit in parallel (otherwise both controllers overwrite each other). Enter here who has the authority: for everything except “Nobody”, the standalone surplus charging below automatically stays passive.'],
+                ['type' => 'ValidationTextBox', 'name' => 'GroupName', 'caption' => '🆕 Group (optional)'],
+                ['type' => 'Label', 'name' => 'GroupNameHint', 'caption' => 'A free name such as “Garage” or “Charging park”. Charge points with the same name are shown together under one node in the Dashboard energy flow (a click opens the individual charge points). Only for display: measuring and control stay unchanged. Empty = no group.'],
             ],
         ];
     }
@@ -1864,7 +1870,7 @@ class OCPPHubLadepunkt extends IPSModule
         $managedBy = $this->ReadPropertyString('ManagedBy');
         $externallyManaged = !in_array($managedBy, ['none', 'ems'], true);
         $entry = [
-            'contractVersion'   => '1.8',
+            'contractVersion'   => '1.14',
             // 1.1 (Dashboard-Fund 30.08.2026): Splitter sammelt die Einträge
             // ALLER eigenen Ladepunkte über OHUB_GetFunctions() ein — anders
             // als bei ChargerHub (1 Instanz = 1 Wallbox) reicht die
@@ -1902,6 +1908,9 @@ class OCPPHubLadepunkt extends IPSModule
             // `deactivated` ergänzt — eindeutiger Name, deckungsgleich mit
             // Status 104, ohne dass ein Konsument extra den Instanzstatus
             // abfragen muss.
+            // 1.14 (Dashboard-Wunsch über EMS, Dietmar 22.11.2026): groupName (string, getrimmt, höchstens 60 Zeichen, '' = keine
+            // Gruppe), rein organisatorisch. Die Versionsnummer folgt dem gemeinsamen charger-Vertrag (ChargerHub 1.14); 1.8–1.13
+            // sind hier keine eigenen Stände, der Sprung ist additiv.
             // 1.8 (Fremdanbindung 20.11.2026, SUITE.md „Fremdanbindung"): contractType additiv (Selbstbeschreibung,
             // gleich `function`), dazu der Rückfall: failsafeSec (s; 0 = kein verlässlicher Rückfall — nur > 0, wenn
             // der Nutzer ihn eingeschaltet UND an seiner Wallbox bestätigt hat), failsafeLimitA (sicherer Strom,
@@ -1952,6 +1961,7 @@ class OCPPHubLadepunkt extends IPSModule
             'failsafeSec'       => ($this->failsafeSek() > 0 && $this->ReadPropertyBoolean('FailsafeVerified')) ? $this->failsafeSek() : 0,
             'failsafeLimitA'    => $this->failsafeLimitA(),
             'failsafeMode'      => 'deadman',
+            'groupName'         => mb_substr(trim($this->ReadPropertyString('GroupName')), 0, 60),
             'failsafeVerified'  => $this->failsafeSek() > 0 && $this->ReadPropertyBoolean('FailsafeVerified'),
         ];
         if ($this->ReadAttributeInteger('StationMaxCurrentA') > 0) {

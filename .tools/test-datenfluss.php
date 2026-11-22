@@ -358,7 +358,7 @@ Bus::reset();
 $cp = Bus::add(201, new OCPPHubLadepunkt(0), G_LADEPUNKT);
 $cp->props = ['CPID' => 'WB2', 'ManagedBy' => 'none', 'MinCurrent' => 6, 'MaxCurrent' => 16];
 $e = $cp->GetContractEntry();
-pruefe('Vertrag 1.8: contractVersion und contractType „charger“ (neben function)', $e['contractVersion'] === '1.8' && $e['contractType'] === 'charger' && $e['function'] === 'charger' && $e['failsafeMode'] === 'deadman');
+pruefe('Vertrag 1.8: contractVersion und contractType „charger“ (neben function)', $e['contractVersion'] === '1.14' && $e['contractType'] === 'charger' && $e['function'] === 'charger' && $e['failsafeMode'] === 'deadman');
 pruefe('Rückfall aus: failsafeSec 0, nicht verifiziert, sicherer Strom = Mindeststrom', $e['failsafeSec'] === 0 && $e['failsafeVerified'] === false && $e['failsafeLimitA'] === 6);
 $cp->props['FailsafeEnabled'] = true;
 $cp->props['FailsafeSec'] = 300;
@@ -370,6 +370,15 @@ pruefe('Rückfall an und bestätigt: failsafeSec 300, verifiziert', $e['failsafe
 $cp->props['FailsafeEnabled'] = false;
 $e = $cp->GetContractEntry();
 pruefe('Bestätigt, aber Rückfall ausgeschaltet: nichts gemeldet', $e['failsafeSec'] === 0 && $e['failsafeVerified'] === false);
+
+// groupName (Vertrag 1.14)
+pruefe('groupName: ohne Eingabe leer (keine Gruppe)', $cp->GetContractEntry()['groupName'] === '');
+$cp->props['GroupName'] = '  Garage  ';
+pruefe('groupName: wird getrimmt', $cp->GetContractEntry()['groupName'] === 'Garage');
+$cp->props['GroupName'] = str_repeat('ä', 80);
+$g = $cp->GetContractEntry()['groupName'];
+pruefe('groupName: höchstens 60 Zeichen (auch bei Umlauten, nicht Bytes)', mb_strlen($g) === 60 && $g === str_repeat('ä', 60));
+$cp->props['GroupName'] = '';
 
 // Rückfall im Splitter: die tatsächlich gesendeten OCPP-Frames
 [$sp] = aufbau();

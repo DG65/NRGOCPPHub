@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.1 Build 82 (22.11.2026)
+
+Ladepunkt 0.5.1 (Splitter 0.5.0, Abrechnung 0.5.4, Konfigurator 0.3.4). Wunsch des Dashboards über die EMS-Sitzung
+(Dietmar: „Ja, OCPPHub und ChargerEEBUSHub sollen groupName auch liefern“), Vorbild ChargerHub 0.16.0.
+
+- Neues Formularfeld „🆕 Gruppe (optional)“ am Ladepunkt (Bereich „Strombereich & Steuerhoheit“, Property `GroupName`)
+  mit Erklärtext `GroupNameHint`.
+- Vertragseintrag: neues Feld `groupName` (string, getrimmt, höchstens 60 Zeichen, '' = keine Gruppe), `contractVersion`
+  1.14 (folgt dem gemeinsamen charger-Vertrag von ChargerHub; 1.8–1.13 waren hier keine eigenen Stände, additiv).
+  Rein organisatorisch: Messung und Steuerung bleiben unverändert; das Dashboard fasst Ladepunkte gleichen Namens im
+  Energiefluss zusammen.
+- Prüfstand: `test-datenfluss` 126 Prüfungen (leer, getrimmt, 60 Zeichen mit Umlauten), 3 neue Texte in `libs/locale.json`.
+
 ## 0.9.0 Build 81 (20.11.2026)
 
 Splitter 0.5.0 / Ladepunkt 0.5.0 / Abrechnung 0.5.4 / Konfigurator 0.3.4. Auslöser: Rundschreiben Fremdanbindung der
